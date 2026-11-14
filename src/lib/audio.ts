@@ -1,7 +1,10 @@
+import { Capacitor } from "@capacitor/core";
+import { TextToSpeech } from "@capacitor-community/text-to-speech";
 import type { AnimalSoundStyle } from "../types";
 
 let muted = false;
 let audioCtx: AudioContext | null = null;
+const isNative = Capacitor.isNativePlatform();
 
 /* ---------------------------------- mute --------------------------------- */
 
@@ -225,7 +228,8 @@ export function playAnimalSound(style: AnimalSoundStyle | null) {
 
 /* --------------------------------- speech -------------------------------- */
 
-const speech = typeof window !== "undefined" ? window.speechSynthesis : null;
+const speech =
+  !isNative && typeof window !== "undefined" ? window.speechSynthesis : null;
 let indonesianVoice: SpeechSynthesisVoice | null = null;
 
 function refreshVoice() {
@@ -246,9 +250,44 @@ export interface SpeakOptions {
   pitch?: number;
 }
 
+async function nativeSpeak(text: string, rate: number, pitch: number) {
+  try {
+    await TextToSpeech.speak({
+      text,
+      lang: "id-ID",
+      rate,
+      pitch,
+      volume: 1,
+      category: "ambient",
+    });
+  } catch {
+    try {
+      await TextToSpeech.speak({ text, rate, pitch, volume: 1 });
+    } catch {
+      /* TTS perangkat tidak tersedia — abaikan */
+    }
+  }
+}
+
 export function speak(text: string, options: SpeakOptions = {}) {
-  if (muted || !speech) return;
+  if (muted) return;
   const { interrupt = true, rate = 0.95, pitch = 1.1 } = options;
+
+  if (isNative) {
+    void (async () => {
+      if (interrupt) {
+        try {
+          await TextToSpeech.stop();
+        } catch {
+          /* belum ada ucapan yang berjalan */
+        }
+      }
+      await nativeSpeak(text, rate, pitch);
+    })();
+    return;
+  }
+
+  if (!speech) return;
   try {
     if (interrupt) speech.cancel();
     const utterance = new SpeechSynthesisUtterance(text);
@@ -263,6 +302,10 @@ export function speak(text: string, options: SpeakOptions = {}) {
 }
 
 export function stopSpeaking() {
+  if (isNative) {
+    void TextToSpeech.stop().catch(() => undefined);
+    return;
+  }
   try {
     speech?.cancel();
   } catch {

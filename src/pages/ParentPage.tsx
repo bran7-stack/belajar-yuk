@@ -124,7 +124,7 @@ export default function ParentPage() {
             huruf, angka, warna, dan hewan lewat suara dan permainan. Progres hanya
             tersimpan di perangkat ini.
           </p>
-          <p className="mt-2 text-[11px] font-semibold text-ink-soft/80">Versi 0.1.0</p>
+          <p className="mt-2 text-[11px] font-semibold text-ink-soft/80">Versi 1.0.0</p>
           <p className="mt-1 text-[11px] font-semibold text-ink-soft/80">
             © KKN INSTIKI 2026 - Desa Kelusa
           </p>

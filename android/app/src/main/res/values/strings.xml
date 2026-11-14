@@ -1,0 +1,7 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+    <string name="app_name">Belajar Yuk!</string>
+    <string name="title_activity_main">Belajar Yuk!</string>
+    <string name="package_name">com.kkninstiki.belajaryuk</string>
+    <string name="custom_url_scheme">com.kkninstiki.belajaryuk</string>
+</resources>
