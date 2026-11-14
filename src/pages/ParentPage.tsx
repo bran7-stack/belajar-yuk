@@ -125,6 +125,9 @@ export default function ParentPage() {
             tersimpan di perangkat ini.
           </p>
           <p className="mt-2 text-[11px] font-semibold text-ink-soft/80">Versi 0.1.0</p>
+          <p className="mt-1 text-[11px] font-semibold text-ink-soft/80">
+            © KKN INSTIKI 2026 - Desa Kelusa
+          </p>
         </section>
 
         <section className="rounded-3xl bg-white p-4 shadow-[0_6px_0_rgba(59,46,88,0.06)]">

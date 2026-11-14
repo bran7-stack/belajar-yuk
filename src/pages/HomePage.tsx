@@ -181,9 +181,14 @@ export default function HomePage() {
         </div>
       </div>
 
-      <p className="mt-6 px-6 text-center text-xs font-medium text-ink-soft/70">
-        Dibuat dengan ❤️ untuk anak hebat. Belajar sambil bermain!
-      </p>
+      <div className="mt-6 px-6 text-center">
+        <p className="text-xs font-medium text-ink-soft/70">
+          Dibuat dengan ❤️ untuk anak hebat. Belajar sambil bermain!
+        </p>
+        <p className="mt-2 text-[11px] font-semibold text-ink-soft/60">
+          © KKN INSTIKI 2026 - Desa Kelusa
+        </p>
+      </div>
     </Screen>
   );
 }

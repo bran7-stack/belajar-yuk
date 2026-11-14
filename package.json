@@ -2,6 +2,7 @@
   "name": "belajar-yuk",
   "private": true,
   "version": "0.1.0",
+  "author": "KKN INSTIKI 2026 - Desa Kelusa",
   "type": "module",
   "scripts": {
     "dev": "vite",

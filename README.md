@@ -75,3 +75,10 @@ lebih mudah.
 ## Versi
 
 0.1.0 — versi web/PWA pertama.
+
+## Hak Cipta
+
+© KKN INSTIKI 2026 - Desa Kelusa.
+
+Aplikasi ini dibuat untuk membantu pembelajaran anak TK. Silakan gunakan dan
+kembangkan dengan tetap mencantumkan hak cipta di atas.
