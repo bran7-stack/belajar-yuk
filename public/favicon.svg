@@ -1,0 +1,30 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" role="img" aria-label="Belajar Yuk! burung hantu">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#8B5CF6"/>
+      <stop offset="1" stop-color="#4D96FF"/>
+    </linearGradient>
+    <linearGradient id="belly" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#FFF3D6"/>
+      <stop offset="1" stop-color="#FFE2A8"/>
+    </linearGradient>
+  </defs>
+  <rect width="512" height="512" rx="112" fill="url(#bg)"/>
+  <circle cx="86" cy="92" r="26" fill="#FFD93D" opacity="0.9"/>
+  <circle cx="436" cy="118" r="16" fill="#FF8FAB" opacity="0.9"/>
+  <circle cx="420" cy="416" r="26" fill="#FFD93D" opacity="0.55"/>
+  <circle cx="92" cy="404" r="14" fill="#FFFFFF" opacity="0.5"/>
+  <path d="M160 196 L184 108 L236 178 Z" fill="#FFF3D6"/>
+  <path d="M352 196 L328 108 L276 178 Z" fill="#FFF3D6"/>
+  <circle cx="256" cy="292" r="150" fill="url(#belly)"/>
+  <circle cx="204" cy="252" r="62" fill="#FFFFFF"/>
+  <circle cx="308" cy="252" r="62" fill="#FFFFFF"/>
+  <circle cx="204" cy="258" r="27" fill="#3B2E58"/>
+  <circle cx="308" cy="258" r="27" fill="#3B2E58"/>
+  <circle cx="214" cy="247" r="9" fill="#FFFFFF"/>
+  <circle cx="318" cy="247" r="9" fill="#FFFFFF"/>
+  <path d="M256 286 L228 326 L284 326 Z" fill="#FF9F43"/>
+  <path d="M170 330 Q206 356 228 336" stroke="#E8BC72" stroke-width="10" stroke-linecap="round" fill="none" opacity="0.6"/>
+  <path d="M342 330 Q306 356 284 336" stroke="#E8BC72" stroke-width="10" stroke-linecap="round" fill="none" opacity="0.6"/>
+  <ellipse cx="256" cy="368" rx="56" ry="26" fill="#FFFFFF" opacity="0.55"/>
+</svg>
