@@ -5,23 +5,11 @@ import { getCategory } from "../data/categories";
 import { getItem, itemsFor } from "../data/items";
 import type { CategoryMeta, LearnItem } from "../types";
 import { useApp } from "../lib/app-state";
+import { narrationFor, countLine } from "../lib/narration";
 import { playAnimalSound, sfx, speak, stopSpeaking } from "../lib/audio";
 import { Screen } from "../components/Screen";
 import { PageHeader } from "../components/PageHeader";
 import { Confetti } from "../components/Confetti";
-
-function narrationFor(item: LearnItem): string {
-  switch (item.kind) {
-    case "letter":
-      return `Ini huruf ${item.upper}. ${item.upper} untuk ${item.word}.`;
-    case "number":
-      return `Ini angka ${item.word}. Ada ${item.word} ${item.noun}.`;
-    case "color":
-      return `Ini warna ${item.name.toLowerCase()}. Contohnya ${item.examples[0].label} dan ${item.examples[1].label}.`;
-    case "animal":
-      return `Ini ${item.name.toLowerCase()}. ${item.sound ? `${item.name} berbunyi ${item.sound}. ` : ""}${item.fact}`;
-  }
-}
 
 function labelFor(item: LearnItem): string {
   switch (item.kind) {
@@ -101,7 +89,7 @@ function DetailContent({ category, item }: { category: CategoryMeta; item: Learn
     }
     timersRef.current.push(
       window.setTimeout(
-        () => speak(`Ada ${item.value} ${item.noun}.`),
+        () => speak(countLine(item.value, item.noun)),
         520 + item.value * 430,
       ),
     );

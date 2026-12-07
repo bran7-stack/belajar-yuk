@@ -13,8 +13,9 @@ offline setelah dibuka pertama kali.
   - 12 warna dengan contoh benda
   - 24 hewan lengkap dengan suara dan fakta singkat
 - **Narasi suara bahasa Indonesia** dan efek suara
-  - Browser/PWA memakai Web Speech API
-  - Android memakai Text-to-Speech native (lebih andal di WebView)
+  - Rekaman neural Indonesia yang dibundel, dua pilihan suara (perempuan/laki-laki)
+  - Suara hewan memakai rekaman asli, tetap jalan offline
+  - Text-to-Speech perangkat hanya dipakai sebagai cadangan
 - **Kuis "Tebak"** — pilih jawaban benar, kumpulkan bintang
 - **Memory** — cari pasangan kartu (tema hewan/huruf/angka, 4×4 atau 4×5)
 - **Puzzle** — tukar potongan gambar 3×3
@@ -31,6 +32,11 @@ npm run dev       # server pengembangan
 npm run build     # build produksi (dist/)
 npm run preview   # pratinjau hasil build
 npm run icons     # generate ulang ikon PWA dari public/icon.svg
+npm run voice     # buat manifest narasi dari teks aplikasi
+npm run voice:generate  # render MP3 narasi (butuh edge-tts + internet)
+npm run animals   # unduh ulang rekaman hewan dari Wikimedia Commons
+npm run check:audio     # cek semua klip ada dan tidak hening
+npm run check:playback  # buka app di Chrome headless dan pastikan audio benar-benar diputar
 npm run build:android   # build web tanpa service worker (untuk APK)
 npm run android:sync    # build + salin aset ke proyek Android
 npm run android:apk     # build APK rilis (langkah manual)
@@ -61,14 +67,23 @@ mengikuti jumlah item secara otomatis.
 
 ## Suara
 
-Di browser, narasi memakai `speechSynthesis` dengan `lang="id-ID"`. Di APK
-Android, aplikasi otomatis memakai plugin `@capacitor-community/text-to-speech`
-karena Web Speech API sering tidak tersedia di WebView Android.
+Narasi memakai rekaman MP3 yang dibundel di `public/audio/voice/`, jadi tetap
+jalan tanpa internet. Ada dua pilihan suara di menu orang tua: perempuan dan
+laki-laki. Klip dibuat dengan voice neural Indonesia (`id-ID-GadisNeural` dan
+`id-ID-ArdiNeural`) lewat `npm run voice:generate`. Ejaan huruf ditulis fonetik
+Indonesia (`be`, `ce`, `eks`) supaya tidak dibaca bahasa Inggris.
 
-Bila narasi tetap tidak terdengar, pastikan suara perangkat menyala dan mesin
-Text-to-Speech serta bahasa Indonesia sudah terpasang di pengaturan perangkat.
-Efek suara dan suara hewan dibuat langsung dengan Web Audio API (tanpa file
-audio), sehingga tetap ringan dan offline.
+Suara hewan adalah rekaman asli dari Wikimedia Commons di
+`public/audio/animals/`. Daftar pembuat dan lisensi ada di
+`public/audio/animals/LICENSE.md`. Efek suara tetap dibuat langsung dengan Web
+Audio API.
+
+Text-to-Speech perangkat hanya dipakai sebagai cadangan bila berkas narasi tidak
+ada. Generator narasi butuh sekali:
+
+```bash
+pip install edge-tts imageio-ffmpeg
+```
 
 ## Teknologi
 

@@ -1,29 +1,9 @@
 import type { CategoryId, LearnItem, QuizQuestion } from "../types";
 import { itemsFor } from "../data/items";
+import { quizTextFor } from "./narration";
 import { shuffle } from "./random";
 
 const ALL_CATEGORIES: CategoryId[] = ["huruf", "angka", "warna", "hewan"];
-
-function promptFor(item: LearnItem): { prompt: string; speech: string } {
-  switch (item.kind) {
-    case "letter": {
-      const text = `Mana huruf ${item.upper}?`;
-      return { prompt: text, speech: text };
-    }
-    case "number": {
-      const text = `Mana angka ${item.word}?`;
-      return { prompt: `Mana angka ${item.value}?`, speech: text };
-    }
-    case "color": {
-      const text = `Mana warna ${item.name.toLowerCase()}?`;
-      return { prompt: text, speech: text };
-    }
-    case "animal": {
-      const text = `Mana hewan ${item.name.toLowerCase()}?`;
-      return { prompt: text, speech: text };
-    }
-  }
-}
 
 export function buildQuizQuestions(
   choice: CategoryId | "campur",
@@ -52,7 +32,7 @@ export function buildQuizQuestions(
         itemsFor(category).filter((candidate) => candidate.id !== item.id),
       ).slice(0, 3);
       const options = shuffle([item, ...distractors]);
-      const { prompt, speech } = promptFor(item);
+      const { prompt, speech } = quizTextFor(item);
       return {
         id: `${category}-${item.id}-${index}`,
         category,

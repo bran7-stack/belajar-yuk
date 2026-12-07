@@ -4,14 +4,23 @@ import { AnimatePresence, motion } from "framer-motion";
 import { CATEGORIES } from "../data/categories";
 import { puzzles } from "../data/puzzles";
 import { useApp } from "../lib/app-state";
-import { sfx } from "../lib/audio";
+import { setNarrationVoice, sfx, speak } from "../lib/audio";
+import { VOICE_PREVIEW } from "../lib/narration";
+import type { NarrationVoice } from "../lib/audio";
 import { Screen } from "../components/Screen";
 import { PageHeader } from "../components/PageHeader";
+
+const VOICE_OPTIONS: { id: NarrationVoice; label: string; hint: string; emoji: string }[] = [
+  { id: "gadis", label: "Perempuan", hint: "Suara lembut", emoji: "👩" },
+  { id: "ardi", label: "Laki-laki", hint: "Suara hangat", emoji: "👨" },
+];
 
 export default function ParentPage() {
   const {
     muted,
     toggleMuted,
+    voice,
+    setVoice,
     stars,
     visitedCount,
     resetProgress,
@@ -57,9 +66,53 @@ export default function ParentPage() {
             </button>
           </div>
           <p className="mt-2 text-[11px] font-medium leading-relaxed text-ink-soft/80">
-            Jika narasi tidak terdengar, pastikan suara perangkat menyala dan bahasa
-            Indonesia tersedia di pengaturan suara (Text-to-Speech) perangkat.
+            Narasi memakai rekaman suara bawaan aplikasi, jadi tetap jalan tanpa
+            internet. Suara perangkat hanya dipakai sebagai cadangan.
           </p>
+        </section>
+
+        <section className="rounded-3xl bg-white p-4 shadow-[0_6px_0_rgba(59,46,88,0.06)]">
+          <h2 className="text-base font-bold text-ink">Suara narator</h2>
+          <p className="text-xs font-medium text-ink-soft">
+            Pilih suara yang dibacakan untuk anak.
+          </p>
+          <div className="mt-3 grid grid-cols-2 gap-2">
+            {VOICE_OPTIONS.map((option) => {
+              const active = voice === option.id;
+              return (
+                <button
+                  key={option.id}
+                  type="button"
+                  aria-pressed={active}
+                  onClick={() => {
+                    setVoice(option.id);
+                    /* Efek state berjalan setelah render, jadi set langsung agar
+                       contoh suara memakai pilihan yang baru. */
+                    setNarrationVoice(option.id);
+                    speak(VOICE_PREVIEW[option.id]);
+                  }}
+                  className={`rounded-2xl px-3 py-3 text-center ring-2 transition ${
+                    active
+                      ? "bg-violet-50 ring-[#8B5CF6]"
+                      : "bg-cream ring-transparent active:scale-[0.99]"
+                  }`}
+                >
+                  <span className="text-2xl" aria-hidden>
+                    {option.emoji}
+                  </span>
+                  <span className="mt-1 block text-sm font-bold text-ink">
+                    {option.label}
+                  </span>
+                  <span className="block text-[11px] font-semibold text-ink-soft">
+                    {option.hint}
+                  </span>
+                  <span className="mt-1 block text-[11px] font-bold text-[#8B5CF6]">
+                    {active ? "✓ Dipakai" : "Coba suara"}
+                  </span>
+                </button>
+              );
+            })}
+          </div>
         </section>
 
         <section className="rounded-3xl bg-white p-4 shadow-[0_6px_0_rgba(59,46,88,0.06)]">

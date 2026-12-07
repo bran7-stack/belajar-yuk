@@ -150,8 +150,8 @@ export const animals: AnimalItem[] = [
     id: "ikan",
     name: "Ikan",
     emoji: "🐟",
-    sound: "Blub blub",
-    soundStyle: "splash",
+    sound: null,
+    soundStyle: null,
     fact: "Ikan bernapas di dalam air.",
   },
   {
@@ -168,8 +168,8 @@ export const animals: AnimalItem[] = [
     id: "hiu",
     name: "Hiu",
     emoji: "🦈",
-    sound: "Grrr",
-    soundStyle: "growl",
+    sound: null,
+    soundStyle: null,
     fact: "Hiu punya gigi yang tajam.",
   },
   {

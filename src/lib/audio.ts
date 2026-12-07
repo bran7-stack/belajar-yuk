@@ -1,10 +1,22 @@
 import { Capacitor } from "@capacitor/core";
 import { TextToSpeech } from "@capacitor-community/text-to-speech";
 import type { AnimalSoundStyle } from "../types";
+import { VOICE_FILES } from "../data/voice-lines";
 
 let muted = false;
 let audioCtx: AudioContext | null = null;
 const isNative = Capacitor.isNativePlatform();
+
+export type NarrationVoice = "gadis" | "ardi";
+
+let narrationVoice: NarrationVoice = "gadis";
+let speakToken = 0;
+let activeSource: AudioBufferSourceNode | null = null;
+const clipCache = new Map<string, Promise<AudioBuffer | null>>();
+
+export function setNarrationVoice(value: NarrationVoice) {
+  narrationVoice = value;
+}
 
 /* ---------------------------------- mute --------------------------------- */
 
@@ -29,6 +41,73 @@ function getAudioContext(): AudioContext | null {
   return audioCtx;
 }
 
+/* AudioContext terkunci sampai ada gesture. Buka pada sentuhan pertama. */
+if (typeof window !== "undefined") {
+  const unlock = () => {
+    const ctx = getAudioContext();
+    if (ctx && ctx.state !== "running") void ctx.resume();
+  };
+  window.addEventListener("pointerdown", unlock, { capture: true, passive: true });
+  window.addEventListener("keydown", unlock, { capture: true });
+}
+
+function stopActiveSource() {
+  if (!activeSource) return;
+  try {
+    activeSource.stop();
+  } catch {
+    /* sumber sudah berhenti */
+  }
+  activeSource = null;
+}
+
+function loadClip(path: string): Promise<AudioBuffer | null> {
+  const cached = clipCache.get(path);
+  if (cached) return cached;
+
+  const task = (async () => {
+    const ctx = getAudioContext();
+    if (!ctx) return null;
+    try {
+      const response = await fetch(path);
+      if (!response.ok) return null;
+      const data = await response.arrayBuffer();
+      return await ctx.decodeAudioData(data);
+    } catch {
+      return null;
+    }
+  })();
+  clipCache.set(path, task);
+  /* Jangan simpan kegagalan: coba lagi pada pemutaran berikutnya. */
+  void task.then((buffer) => {
+    if (!buffer) clipCache.delete(path);
+  });
+  return task;
+}
+
+async function playClip(path: string, volume = 1, token?: number): Promise<boolean> {
+  const ctx = getAudioContext();
+  if (!ctx || muted) return false;
+
+  const buffer = await loadClip(path);
+  if (!buffer || muted) return false;
+  if (token !== undefined && token !== speakToken) return true;
+
+  await ctx.resume().catch(() => undefined);
+  const source = ctx.createBufferSource();
+  const gain = ctx.createGain();
+  source.buffer = buffer;
+  gain.gain.value = volume;
+  source.connect(gain).connect(ctx.destination);
+  stopActiveSource();
+  activeSource = source;
+  source.onended = () => {
+    if (activeSource === source) activeSource = null;
+  };
+  source.start();
+  return true;
+}
+
 interface ToneOptions {
   freq: number;
   to?: number;
@@ -44,7 +123,7 @@ function tone({
   duration = 0.15,
   delay = 0,
   type = "sine",
-  volume = 0.1,
+  volume = 0.18,
 }: ToneOptions) {
   const ctx = getAudioContext();
   if (!ctx || muted) return;
@@ -65,7 +144,7 @@ function tone({
 function noise(
   duration = 0.2,
   delay = 0,
-  volume = 0.07,
+  volume = 0.12,
   filter: { type: BiquadFilterType; frequency: number; q?: number } = {
     type: "lowpass",
     frequency: 1200,
@@ -93,16 +172,16 @@ function noise(
 
 export const sfx = {
   tap() {
-    tone({ freq: 620, to: 780, duration: 0.07, type: "triangle", volume: 0.05 });
+    tone({ freq: 620, to: 780, duration: 0.07, type: "triangle", volume: 0.16 });
   },
   pop() {
-    tone({ freq: 300, to: 640, duration: 0.1, type: "sine", volume: 0.07 });
+    tone({ freq: 300, to: 640, duration: 0.1, type: "sine", volume: 0.2 });
   },
   flip() {
-    tone({ freq: 440, to: 660, duration: 0.08, type: "triangle", volume: 0.05 });
+    tone({ freq: 440, to: 660, duration: 0.08, type: "triangle", volume: 0.14 });
   },
   match() {
-    tone({ freq: 660, to: 990, duration: 0.12, type: "sine", volume: 0.07 });
+    tone({ freq: 660, to: 990, duration: 0.12, type: "sine", volume: 0.2 });
   },
   correct() {
     [523.25, 659.25, 783.99].forEach((freq, index) => {
@@ -111,16 +190,16 @@ export const sfx = {
         duration: 0.14,
         delay: index * 0.09,
         type: "triangle",
-        volume: 0.09,
+        volume: 0.22,
       });
     });
   },
   wrong() {
-    tone({ freq: 190, to: 120, duration: 0.25, type: "square", volume: 0.05 });
+    tone({ freq: 190, to: 120, duration: 0.25, type: "square", volume: 0.16 });
   },
   star() {
-    tone({ freq: 880, to: 1760, duration: 0.16, type: "sine", volume: 0.06 });
-    tone({ freq: 1320, duration: 0.12, delay: 0.1, type: "sine", volume: 0.05 });
+    tone({ freq: 880, to: 1760, duration: 0.16, type: "sine", volume: 0.18 });
+    tone({ freq: 1320, duration: 0.12, delay: 0.1, type: "sine", volume: 0.14 });
   },
   win() {
     [523.25, 659.25, 783.99, 1046.5].forEach((freq, index) => {
@@ -129,101 +208,21 @@ export const sfx = {
         duration: 0.22,
         delay: index * 0.12,
         type: "triangle",
-        volume: 0.09,
+        volume: 0.22,
       });
     });
-    noise(0.35, 0.35, 0.035, { type: "highpass", frequency: 3000 });
+    noise(0.35, 0.35, 0.08, { type: "highpass", frequency: 3000 });
   },
   swoosh() {
-    noise(0.18, 0, 0.04, { type: "bandpass", frequency: 900, q: 0.8 });
+    noise(0.18, 0, 0.1, { type: "bandpass", frequency: 900, q: 0.8 });
   },
 };
 
 /* ------------------------------ animal voices ----------------------------- */
 
 export function playAnimalSound(style: AnimalSoundStyle | null) {
-  if (!style) return;
-  switch (style) {
-    case "moo":
-      tone({ freq: 130, to: 92, duration: 0.55, type: "sawtooth", volume: 0.06 });
-      break;
-    case "meow":
-      tone({ freq: 480, to: 760, duration: 0.18, type: "sine", volume: 0.07 });
-      tone({ freq: 760, to: 430, duration: 0.26, delay: 0.16, type: "sine", volume: 0.07 });
-      break;
-    case "bark":
-      tone({ freq: 240, to: 150, duration: 0.11, type: "square", volume: 0.05 });
-      tone({ freq: 230, to: 150, duration: 0.11, delay: 0.17, type: "square", volume: 0.05 });
-      break;
-    case "bleat":
-      tone({ freq: 300, to: 380, duration: 0.3, type: "sawtooth", volume: 0.045 });
-      tone({ freq: 380, to: 300, duration: 0.3, delay: 0.28, type: "sawtooth", volume: 0.045 });
-      break;
-    case "cluck":
-      [0, 0.09, 0.18].forEach((delay) => {
-        tone({ freq: 720, to: 480, duration: 0.07, delay, type: "square", volume: 0.045 });
-      });
-      tone({ freq: 900, to: 1400, duration: 0.18, delay: 0.3, type: "sawtooth", volume: 0.05 });
-      break;
-    case "quack":
-      tone({ freq: 380, to: 300, duration: 0.16, type: "sawtooth", volume: 0.05 });
-      tone({ freq: 380, to: 300, duration: 0.16, delay: 0.22, type: "sawtooth", volume: 0.05 });
-      break;
-    case "neigh":
-      tone({ freq: 300, to: 620, duration: 0.22, type: "sawtooth", volume: 0.045 });
-      tone({ freq: 620, to: 260, duration: 0.28, delay: 0.16, type: "sawtooth", volume: 0.045 });
-      tone({ freq: 260, to: 200, duration: 0.2, delay: 0.4, type: "sawtooth", volume: 0.04 });
-      break;
-    case "trumpet":
-      tone({ freq: 180, to: 300, duration: 0.5, type: "square", volume: 0.045 });
-      break;
-    case "roar":
-      tone({ freq: 110, to: 68, duration: 0.55, type: "sawtooth", volume: 0.06 });
-      noise(0.45, 0.05, 0.03, { type: "lowpass", frequency: 420 });
-      break;
-    case "growl":
-      tone({ freq: 90, to: 70, duration: 0.4, type: "sawtooth", volume: 0.055 });
-      noise(0.35, 0, 0.025, { type: "lowpass", frequency: 300 });
-      break;
-    case "squeak":
-      tone({ freq: 950, to: 1450, duration: 0.1, type: "sine", volume: 0.05 });
-      tone({ freq: 950, to: 1450, duration: 0.1, delay: 0.16, type: "sine", volume: 0.05 });
-      break;
-    case "chirp":
-      [0, 0.12, 0.24].forEach((delay) => {
-        tone({ freq: 1400, to: 1900, duration: 0.06, delay, type: "sine", volume: 0.045 });
-      });
-      break;
-    case "buzz":
-      tone({ freq: 140, to: 155, duration: 0.5, type: "sawtooth", volume: 0.04 });
-      tone({ freq: 155, to: 130, duration: 0.4, delay: 0.5, type: "sawtooth", volume: 0.035 });
-      break;
-    case "splash":
-      noise(0.4, 0, 0.06, { type: "lowpass", frequency: 900 });
-      tone({ freq: 300, to: 500, duration: 0.15, delay: 0.05, type: "sine", volume: 0.03 });
-      break;
-    case "hiss":
-      noise(0.4, 0, 0.045, { type: "highpass", frequency: 3200 });
-      break;
-    case "croak":
-      [0, 0.18, 0.36].forEach((delay) => {
-        tone({ freq: 210, to: 145, duration: 0.12, delay, type: "square", volume: 0.045 });
-      });
-      break;
-    case "hoot":
-      tone({ freq: 420, to: 330, duration: 0.2, type: "sine", volume: 0.05 });
-      tone({ freq: 420, to: 330, duration: 0.24, delay: 0.3, type: "sine", volume: 0.05 });
-      break;
-    case "crunch":
-      [0, 0.12, 0.24].forEach((delay) => {
-        noise(0.08, delay, 0.04, { type: "lowpass", frequency: 1800 });
-      });
-      break;
-    case "whoosh":
-      noise(0.55, 0, 0.05, { type: "bandpass", frequency: 500, q: 0.6 });
-      tone({ freq: 180, to: 90, duration: 0.55, type: "sine", volume: 0.03 });
-      break;
-  }
+  if (!style || muted) return;
+  void playClip(`audio/animals/${style}.mp3`, 0.95);
 }
 
 /* --------------------------------- speech -------------------------------- */
@@ -269,10 +268,8 @@ async function nativeSpeak(text: string, rate: number, pitch: number) {
   }
 }
 
-export function speak(text: string, options: SpeakOptions = {}) {
+function fallbackSpeak(text: string, interrupt: boolean, rate: number, pitch: number) {
   if (muted) return;
-  const { interrupt = true, rate = 0.95, pitch = 1.1 } = options;
-
   if (isNative) {
     void (async () => {
       if (interrupt) {
@@ -301,7 +298,28 @@ export function speak(text: string, options: SpeakOptions = {}) {
   }
 }
 
+export function speak(text: string, options: SpeakOptions = {}) {
+  if (muted) return;
+  const { interrupt = true, rate = 0.95, pitch = 1.1 } = options;
+  const token = ++speakToken;
+  const file = VOICE_FILES[text];
+
+  if (file) {
+    if (interrupt) stopActiveSource();
+    void playClip(`audio/voice/${narrationVoice}/${file}`, 0.95, token).then((played) => {
+      if (!played && token === speakToken) fallbackSpeak(text, interrupt, rate, pitch);
+    });
+    return;
+  }
+
+  if (interrupt) stopActiveSource();
+  fallbackSpeak(text, interrupt, rate, pitch);
+}
+
 export function stopSpeaking() {
+  speakToken += 1;
+  stopActiveSource();
+
   if (isNative) {
     void TextToSpeech.stop().catch(() => undefined);
     return;

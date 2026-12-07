@@ -43,6 +43,16 @@ export default defineConfig(({ mode }) => {
         workbox: {
           globPatterns: ["**/*.{js,css,html,svg,png,woff2}"],
           cleanupOutdatedCaches: true,
+          runtimeCaching: [
+            {
+              urlPattern: /\/audio\/.*\.mp3$/,
+              handler: "CacheFirst",
+              options: {
+                cacheName: "belajar-yuk-audio",
+                expiration: { maxEntries: 500, maxAgeSeconds: 60 * 60 * 24 * 365 },
+              },
+            },
+          ],
         },
       }),
     ],

@@ -1,7 +1,8 @@
 import { createContext, useCallback, useContext, useEffect, useRef, useState } from "react";
 import type { ReactNode } from "react";
 import type { CategoryId } from "../types";
-import { setAudioMuted } from "./audio";
+import { setAudioMuted, setNarrationVoice } from "./audio";
+import type { NarrationVoice } from "./audio";
 
 const STORAGE_KEY = "belajar-yuk-v1";
 
@@ -14,6 +15,7 @@ interface VisitedMap {
 
 interface PersistedState {
   muted: boolean;
+  voice: NarrationVoice;
   visited: VisitedMap;
   stars: number;
   memoryBest: Record<string, number>;
@@ -27,6 +29,7 @@ function emptyVisited(): VisitedMap {
 function defaultState(): PersistedState {
   return {
     muted: false,
+    voice: "gadis",
     visited: emptyVisited(),
     stars: 0,
     memoryBest: {},
@@ -41,6 +44,7 @@ function loadState(): PersistedState {
     const parsed = JSON.parse(raw) as Partial<PersistedState>;
     return {
       muted: Boolean(parsed.muted),
+      voice: parsed.voice === "ardi" ? "ardi" : "gadis",
       visited: { ...emptyVisited(), ...(parsed.visited ?? {}) },
       stars: typeof parsed.stars === "number" ? parsed.stars : 0,
       memoryBest: parsed.memoryBest ?? {},
@@ -53,6 +57,7 @@ function loadState(): PersistedState {
 
 interface AppContextValue extends PersistedState {
   toggleMuted: () => void;
+  setVoice: (voice: NarrationVoice) => void;
   markVisited: (category: CategoryId, id: string) => boolean;
   addStars: (amount: number) => void;
   visitedCount: (category: CategoryId) => number;
@@ -82,10 +87,19 @@ export function AppProvider({ children }: { children: ReactNode }) {
     setAudioMuted(state.muted);
   }, [state.muted]);
 
+  useEffect(() => {
+    setNarrationVoice(state.voice);
+  }, [state.voice]);
+
   const toggleMuted = useCallback(() => {
     const next = !mutedRef.current;
     setAudioMuted(next);
     setState((previous) => ({ ...previous, muted: next }));
+  }, []);
+
+  const setVoice = useCallback((nextVoice: NarrationVoice) => {
+    setNarrationVoice(nextVoice);
+    setState((previous) => ({ ...previous, voice: nextVoice }));
   }, []);
 
   const markVisited = useCallback((category: CategoryId, id: string) => {
@@ -136,7 +150,11 @@ export function AppProvider({ children }: { children: ReactNode }) {
   }, []);
 
   const resetProgress = useCallback(() => {
-    setState((previous) => ({ ...defaultState(), muted: previous.muted }));
+    setState((previous) => ({
+      ...defaultState(),
+      muted: previous.muted,
+      voice: previous.voice,
+    }));
   }, []);
 
   return (
@@ -144,6 +162,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
       value={{
         ...state,
         toggleMuted,
+        setVoice,
         markVisited,
         addStars,
         visitedCount,

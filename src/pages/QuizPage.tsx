@@ -6,6 +6,7 @@ import { getItem } from "../data/items";
 import type { CategoryId, LearnItem, QuizQuestion } from "../types";
 import { useApp } from "../lib/app-state";
 import { sfx, speak, stopSpeaking } from "../lib/audio";
+import { praiseLine } from "../lib/narration";
 import { buildQuizQuestions } from "../lib/quiz";
 import { Screen } from "../components/Screen";
 import { PageHeader } from "../components/PageHeader";
@@ -92,7 +93,7 @@ export default function QuizPage() {
     if (phase !== "done") return;
     sfx.win();
     const timer = window.setTimeout(() => {
-      speak(earned > 0 ? `Hebat! Kamu mendapat ${earned} bintang.` : "Hebat! Kamu sudah mencoba.");
+      speak(praiseLine(earned));
     }, 350);
     return () => {
       window.clearTimeout(timer);
